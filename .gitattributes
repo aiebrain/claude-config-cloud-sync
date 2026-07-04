@@ -1,0 +1,13 @@
+# 기본: 텍스트 자동 판별
+* text=auto
+
+# mac/Linux 스크립트는 반드시 LF (CRLF면 bash가 깨짐)
+*.sh   text eol=lf
+*.py   text eol=lf
+
+# Windows 스크립트는 CRLF
+*.ps1  text eol=crlf
+*.bat  text eol=crlf
+
+# 패키지(zip)는 바이너리 — git이 손대지 않음
+*.skill binary

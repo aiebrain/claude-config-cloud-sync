@@ -1,0 +1,14 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Vercel
+.vercel
+
+# Python
+__pycache__/
+*.pyc
+
+# node (없지만 방지)
+node_modules/

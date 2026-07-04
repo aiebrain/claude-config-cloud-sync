@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Claude 설정 클라우드 동기화 · 설치 & 사용 가이드</title>
+<meta name="description" content="Claude Code(윈도우)의 스킬·커맨드·메모리·설정을 구글 드라이브로 백업하거나 여러 PC에서 자동 동기화하는 스킬. 초보자도 스크립트 하나로 셋업." />
+<meta property="og:title" content="Claude 설정 클라우드 동기화 가이드" />
+<meta property="og:description" content="Claude Code 설정을 구글 드라이브로 백업·동기화. 다른 PC에서도 동일 환경 재현." />
+<meta property="og:type" content="website" />
+<style>
+  :root{
+    --bg:#0d1017; --bg2:#141925; --card:#161c28; --card2:#1b2233;
+    --line:#252d3d; --tx:#e7ecf3; --mut:#98a2b3; --dim:#6b7688;
+    --acc:#d97757; --acc2:#e8916f; --blue:#5b9bff; --green:#48c78e; --yellow:#f5c451;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--tx);font-family:var(--sans);line-height:1.7;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+  code,kbd{font-family:var(--mono);font-size:.9em}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:50;background:rgba(13,16,23,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;gap:8px;height:58px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:-.2px}
+  .brand .dot{width:11px;height:11px;border-radius:50%;background:var(--acc);box-shadow:0 0 12px var(--acc)}
+  nav .links{margin-left:auto;display:flex;gap:4px;align-items:center}
+  nav .links a{color:var(--mut);font-size:14px;padding:8px 11px;border-radius:8px}
+  nav .links a:hover{color:var(--tx);background:var(--card2)}
+  nav .gh{border:1px solid var(--line)}
+  @media(max-width:720px){nav .links a.hideM{display:none}}
+
+  /* hero */
+  header{padding:74px 0 54px;border-bottom:1px solid var(--line);background:radial-gradient(1100px 460px at 50% -120px,rgba(217,119,87,.13),transparent 70%)}
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--acc2);background:rgba(217,119,87,.1);border:1px solid rgba(217,119,87,.28);padding:5px 12px;border-radius:999px;margin-bottom:20px}
+  h1{font-size:clamp(30px,5vw,46px);line-height:1.15;letter-spacing:-1px;font-weight:800}
+  h1 .g{background:linear-gradient(100deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--mut);font-size:clamp(15px,2.2vw,18px);margin-top:18px;max-width:640px}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+  .btn{display:inline-flex;align-items:center;gap:9px;font-weight:600;font-size:15px;padding:12px 20px;border-radius:11px;border:1px solid transparent;transition:.15s;cursor:pointer}
+  .btn.primary{background:var(--acc);color:#1a0e08}
+  .btn.primary:hover{background:var(--acc2);transform:translateY(-1px)}
+  .btn.ghost{background:var(--card2);border-color:var(--line);color:var(--tx)}
+  .btn.ghost:hover{border-color:var(--dim)}
+  .heronote{margin-top:16px;font-size:13px;color:var(--dim)}
+
+  section{padding:56px 0;border-bottom:1px solid var(--line)}
+  .eyebrow{color:var(--acc2);font-weight:700;font-size:13px;letter-spacing:.5px;text-transform:uppercase}
+  h2{font-size:clamp(23px,3.4vw,30px);letter-spacing:-.6px;margin:9px 0 8px;font-weight:800}
+  .lead{color:var(--mut);max-width:680px;margin-bottom:26px}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:720px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .card h3{font-size:17px;margin-bottom:7px;display:flex;align-items:center;gap:9px}
+  .card p{color:var(--mut);font-size:14.5px}
+  .tag{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;letter-spacing:.3px}
+  .tag.a{background:rgba(91,155,255,.14);color:var(--blue)}
+  .tag.b{background:rgba(72,199,142,.14);color:var(--green)}
+
+  /* steps / cmd */
+  .steps{counter-reset:s;display:flex;flex-direction:column;gap:14px}
+  .step{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px 20px 62px}
+  .step::before{counter-increment:s;content:counter(s);position:absolute;left:18px;top:18px;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#1a0e08;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px}
+  .step h4{font-size:16px;margin-bottom:5px}
+  .step p{color:var(--mut);font-size:14.5px}
+
+  .code{position:relative;background:#0a0d13;border:1px solid var(--line);border-radius:11px;margin-top:13px;overflow:hidden}
+  .code .bar{display:flex;align-items:center;gap:7px;padding:9px 13px;border-bottom:1px solid var(--line);background:var(--bg2)}
+  .code .bar .t{font-size:12px;color:var(--dim);margin-left:4px}
+  .code pre{padding:15px 15px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.65;color:#cdd6e4}
+  .code .cp{margin-left:auto;font-size:11.5px;color:var(--mut);background:var(--card2);border:1px solid var(--line);padding:4px 10px;border-radius:7px;cursor:pointer}
+  .code .cp:hover{color:var(--tx)}
+  .c-cm{color:#63708a} .c-fn{color:var(--acc2)} .c-st{color:#9fd28a} .c-vr{color:var(--blue)}
+
+  .timeline{display:flex;flex-direction:column;gap:0}
+  .tl{display:grid;grid-template-columns:38px 1fr;gap:16px;padding-bottom:22px;position:relative}
+  .tl:not(:last-child)::before{content:"";position:absolute;left:18px;top:34px;bottom:-2px;width:2px;background:var(--line)}
+  .tl .n{width:38px;height:38px;border-radius:11px;background:var(--card2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--acc2);z-index:1}
+  .tl h4{font-size:16px;margin-bottom:4px}
+  .tl p{color:var(--mut);font-size:14.5px}
+  .tl .mini{font-family:var(--mono);font-size:12.5px;color:var(--dim);margin-top:6px}
+
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line)}
+  th{background:var(--bg2);color:var(--tx);font-size:13px}
+  td{color:var(--mut)}
+  tr:last-child td{border-bottom:none}
+  td .ok{color:var(--green)} td .no{color:var(--dim)}
+
+  .note{background:linear-gradient(180deg,rgba(245,196,81,.07),transparent);border:1px solid rgba(245,196,81,.25);border-left:3px solid var(--yellow);border-radius:10px;padding:15px 18px;font-size:14px;color:#e9dcbf;margin-top:16px}
+  .note b{color:var(--yellow)}
+  .safe{background:linear-gradient(180deg,rgba(72,199,142,.06),transparent);border:1px solid rgba(72,199,142,.22);border-left:3px solid var(--green);border-radius:10px;padding:15px 18px;font-size:14px;color:#c7e8d7;margin-top:6px}
+
+  .faq{display:flex;flex-direction:column;gap:10px}
+  details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:2px 18px}
+  summary{cursor:pointer;padding:15px 0;font-weight:600;list-style:none;display:flex;align-items:center;gap:10px}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"+";color:var(--acc);font-weight:800;font-size:18px;width:16px}
+  details[open] summary::before{content:"–"}
+  details p{color:var(--mut);font-size:14.5px;padding:0 0 16px 26px}
+  details p code{background:var(--card2);padding:2px 6px;border-radius:5px}
+
+  footer{padding:40px 0 60px;color:var(--dim);font-size:13.5px}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+  footer a{color:var(--mut)} footer a:hover{color:var(--tx)}
+  .kbd{font-family:var(--mono);background:var(--card2);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font-size:12.5px;color:var(--tx)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="dot"></span> claude-config-cloud-sync</a>
+    <div class="links">
+      <a href="#what" class="hideM">개요</a>
+      <a href="#install">설치</a>
+      <a href="#usage" class="hideM">사용법</a>
+      <a href="#flow">진행내용</a>
+      <a href="#gh" class="gh" id="navgh" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<header id="top">
+  <div class="wrap">
+    <span class="pill">● Claude Code · Windows / macOS / Linux</span>
+    <h1>Claude Code 설정을<br><span class="g">클라우드로 백업 · 동기화</span></h1>
+    <p class="sub">스킬 · 커맨드 · 메모리 · <code>CLAUDE.md</code> · <code>settings.json</code> 만 골라 구글 드라이브에 백업하거나,
+    여러 PC에서 자동으로 같은 설정을 쓰게 만듭니다. 인증 토큰 같은 민감 파일은 절대 올리지 않습니다.</p>
+    <div class="cta">
+      <a class="btn primary" id="dl" href="/claude-config-cloud-sync.skill" download>⬇ 스킬 다운로드 (.skill)</a>
+      <a class="btn ghost" id="ghbtn" target="_blank" rel="noopener">GitHub에서 보기</a>
+    </div>
+    <p class="heronote">파이썬 불필요 · 초보자는 <code>setup.bat</code> 더블클릭 한 번 · 다른 PC에서도 동일 환경 재현</p>
+  </div>
+</header>
+
+<!-- 개요 -->
+<section id="what">
+  <div class="wrap">
+    <span class="eyebrow">무엇을 하나요</span>
+    <h2>두 가지 방식 중 골라 씁니다</h2>
+    <p class="lead">클라우드 데스크톱 앱이 없으면 자동으로 <b>백업 zip</b>부터, 있으면 <b>자동 동기화</b>를 권합니다. 스크립트가 상황을 감지해 안내합니다.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3><span class="tag a">방식 A</span> 백업 zip</h3>
+        <p>포터블 항목만 압축해 하나의 <code>.zip</code>으로 만듭니다. 구글 드라이브 웹에 드래그해서 올리면 끝. 앱 설치가 필요 없고 가장 단순합니다. 새 PC에선 풀어서 복원.</p>
+      </div>
+      <div class="card">
+        <h3><span class="tag b">방식 B</span> 자동 동기화 (링크)</h3>
+        <p>실제 파일을 드라이브 폴더에 두고 <code>~/.claude</code>에서 정션(junction)으로 연결합니다. 한 PC에서 스킬을 고치면 <b>모든 PC에 자동 반영</b>. 구글 드라이브 데스크톱 앱이 필요합니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 설치 -->
+<section id="install">
+  <div class="wrap">
+    <span class="eyebrow">Claude Code에 설치</span>
+    <h2>스킬 설치하기 (윈도우 기준)</h2>
+    <p class="lead">Claude Code는 <code>~/.claude/skills/</code> 아래 폴더를 스킬로 자동 인식합니다. 아래 방법 중 하나로 설치하세요.</p>
+
+    <div class="steps">
+      <div class="step">
+        <h4>방법 1 — PowerShell 원클릭 설치 <span class="tag b">추천</span></h4>
+        <p>PowerShell 창에 아래를 붙여넣으면 스킬 폴더로 바로 설치됩니다.</p>
+        <div class="code">
+          <div class="bar"><span class="c-fn">▷</span><span class="t">PowerShell</span><span class="cp" data-cp>복사</span></div>
+<pre data-origin><span class="c-cm"># Claude Code 스킬 폴더에 설치</span>
+<span class="c-vr">$dest</span> = <span class="c-st">"$env:USERPROFILE\.claude\skills"</span>
+<span class="c-fn">New-Item</span> -ItemType Directory -Force -Path <span class="c-vr">$dest</span> | Out-Null
+<span class="c-vr">$zip</span>  = <span class="c-st">"$env:TEMP\claude-config-cloud-sync.zip"</span>
+<span class="c-fn">Invoke-WebRequest</span> <span class="c-st">"__ORIGIN__/claude-config-cloud-sync.skill"</span> -OutFile <span class="c-vr">$zip</span>
+<span class="c-fn">Expand-Archive</span> <span class="c-vr">$zip</span> -DestinationPath <span class="c-vr">$dest</span> -Force
+<span class="c-fn">Write-Host</span> <span class="c-st">"설치 완료 → $dest\claude-config-cloud-sync"</span></pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <h4>방법 2 — 수동 설치</h4>
+        <p>위 <b>다운로드 버튼</b>으로 <code>.skill</code> 파일을 받은 뒤, 확장자를 <code>.zip</code>으로 바꿔 압축을 풉니다.
+        나온 <code>claude-config-cloud-sync</code> 폴더를 <code>C:\Users\&lt;사용자&gt;\.claude\skills\</code> 안에 넣으면 됩니다.</p>
+      </div>
+
+      <div class="step">
+        <h4>방법 3 — git clone</h4>
+        <div class="code">
+          <div class="bar"><span class="c-fn">▷</span><span class="t">Git Bash / PowerShell</span><span class="cp" data-cp>복사</span></div>
+<pre data-origin><span class="c-fn">git</span> clone https://github.com/aiebrain/claude-config-cloud-sync
+<span class="c-cm"># skill 폴더를 스킬 이름으로 복사</span>
+<span class="c-fn">cp</span> -r claude-config-cloud-sync/skill <span class="c-st">"$HOME/.claude/skills/claude-config-cloud-sync"</span></pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <h4>설치 확인</h4>
+        <p>Claude Code를 다시 시작(또는 새 세션)한 뒤, 프롬프트에 <code>/</code> 를 입력하면 목록에
+        <code>claude-config-cloud-sync</code> 가 보입니다. 보이면 설치 성공입니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 사용법 -->
+<section id="usage">
+  <div class="wrap">
+    <span class="eyebrow">사용법</span>
+    <h2>Claude Code에서 실행하기</h2>
+    <p class="lead">설치 후에는 슬래시 커맨드로 부르거나, 그냥 자연어로 말해도 스킬이 발동합니다.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>① 슬래시 커맨드</h3>
+        <p>프롬프트에 <span class="kbd">/claude-config-cloud-sync</span> 를 입력하면 스킬이 대상 조사부터 시작합니다.</p>
+      </div>
+      <div class="card">
+        <h3>② 자연어 트리거</h3>
+        <p>“설정 백업해줘”, “다른 PC에서도 스킬 쓰고 싶어”, “구글 드라이브로 동기화”, “새 컴퓨터에서 복원” 같은 말이면 자동으로 이 스킬을 사용합니다.</p>
+      </div>
+    </div>
+    <div class="note">
+      <b>초보자라면</b> 스킬을 안 거쳐도 됩니다. 설치된 스킬 폴더의 <code>setup.bat</code>을 <b>더블클릭</b>하면
+      대상 조사 → 민감정보 스캔 → 구글 드라이브 탐지(없으면 자동 설치 안내) → 백업/동기화까지 한 번에 진행됩니다.
+    </div>
+  </div>
+</section>
+
+<!-- 진행되는 내용 -->
+<section id="flow">
+  <div class="wrap">
+    <span class="eyebrow">진행되는 내용</span>
+    <h2>실행하면 이렇게 진행됩니다</h2>
+    <p class="lead">Claude(또는 <code>setup.bat</code>)가 아래 순서대로 안전하게 처리합니다. 각 단계는 읽기 우선 · 원본 보존이 원칙입니다.</p>
+
+    <div class="timeline">
+      <div class="tl">
+        <div class="n">0</div>
+        <div>
+          <h4>대상 조사 + 민감정보 스캔</h4>
+          <p>동기화 대상(스킬·커맨드·메모리·<code>CLAUDE.md</code>·<code>settings.json</code>)을 나열하고, 토큰/키로 보이는 문자열을 스캔합니다. 읽기 전용이라 아무것도 바꾸지 않습니다.</p>
+          <p class="mini">Anthropic key · access/refresh token · api_key · JWT · GitHub token 패턴 검사</p>
+        </div>
+      </div>
+      <div class="tl">
+        <div class="n">1</div>
+        <div>
+          <h4>구글 드라이브 탐지 (없으면 설치 안내)</h4>
+          <p>드라이브 데스크톱 앱과 동기화 폴더를 찾습니다. 없으면 <code>winget</code>으로 설치할지 물어보고, 로그인 완료 후 폴더를 자동으로 다시 탐지합니다. 못 찾거나 원치 않으면 백업 zip 방식으로 넘어갑니다.</p>
+        </div>
+      </div>
+      <div class="tl">
+        <div class="n">2</div>
+        <div>
+          <h4>방식 실행 — 백업 또는 링크</h4>
+          <p><b>zip:</b> 안전 항목만 스테이징해 압축, 복원 안내문 포함. <b>link:</b> 클라우드로 복사 → <b>“작동하는 링크”를 먼저 검증</b>한 뒤에야 원본을 <code>.bak</code>으로 옮기고 링크로 스왑합니다. 실패해도 원본은 절대 손상되지 않습니다.</p>
+          <p class="mini">Windows: 정션(관리자 불필요) · 단일 파일은 하드링크/심링크 · 크로스볼륨이면 1회 복사로 복원</p>
+        </div>
+      </div>
+      <div class="tl">
+        <div class="n">3</div>
+        <div>
+          <h4>다른 PC에서 동일 환경 재현</h4>
+          <p>새 PC에서 <code>-Mode link</code>로 실행하면, 로컬에 아직 없는 <code>skills/</code>·<code>commands/</code> 등도 <b>클라우드에서 자동으로 끌어와(pull)</b> 링크합니다. 빈 <code>~/.claude</code>에서 시작해도 한 번에 원래 환경이 됩니다.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="note" style="margin-top:22px">
+      <b>memory 주의:</b> 메모리는 <code>projects/&lt;프로젝트-id&gt;/memory</code>에 있고, id는 작업 폴더 경로에서 생성됩니다.
+      두 PC가 <b>완전히 같은 경로</b>로 그 프로젝트를 열 때만 memory가 이어집니다. skills·commands·CLAUDE.md·settings.json은 경로와 무관하게 그대로 재현됩니다.
+    </div>
+  </div>
+</section>
+
+<!-- 방식 비교 -->
+<section id="compare">
+  <div class="wrap">
+    <span class="eyebrow">방식 비교</span>
+    <h2>zip vs. 자동 동기화</h2>
+    <table>
+      <thead><tr><th>항목</th><th>방식 A · 백업 zip</th><th>방식 B · 자동 동기화(링크)</th></tr></thead>
+      <tbody>
+        <tr><td>클라우드 앱 필요</td><td><span class="ok">불필요</span></td><td>필요 (데스크톱 앱)</td></tr>
+        <tr><td>수정 자동 반영</td><td><span class="no">수동 재업로드</span></td><td><span class="ok">모든 PC 자동</span></td></tr>
+        <tr><td>난이도</td><td>가장 쉬움</td><td>쉬움 (스크립트 자동)</td></tr>
+        <tr><td>새 PC 복원</td><td>압축 풀어 복사</td><td><span class="ok">한 번 실행이면 끝</span></td></tr>
+        <tr><td>추천 대상</td><td>가끔 백업 / 앱 없음</td><td>여러 PC 상시 사용</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 안전 -->
+<section id="safety">
+  <div class="wrap">
+    <span class="eyebrow">안전</span>
+    <h2>무엇을 올리고, 무엇을 절대 안 올리나</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>✅ 동기화 대상 (포터블)</h3>
+        <p><code>skills/</code> · <code>commands/</code> · <code>projects/&lt;id&gt;/memory/</code> · <code>CLAUDE.md</code> · <code>settings.json</code> — 기기와 무관하게 재사용 가능한 항목만.</p>
+      </div>
+      <div class="card">
+        <h3>🚫 절대 제외</h3>
+        <p><code>.credentials.json</code> 등 인증 토큰, 그리고 계속 변하는 <code>sessions/</code> · <code>cache/</code> · <code>logs/</code> · <code>shell-snapshots/</code> · <code>history*</code>.</p>
+      </div>
+    </div>
+    <div class="safe">원본을 옮기거나 지우기 전에 항상 백업하고, 파괴적 단계 전에는 무엇을 할지 먼저 알립니다. 링크는 검증에 성공한 뒤에만 원본과 교체합니다.</div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="wrap">
+    <span class="eyebrow">FAQ</span>
+    <h2>자주 묻는 질문</h2>
+    <div class="faq">
+      <details><summary>파이썬을 설치해야 하나요?</summary><p>윈도우 초보자용 <code>setup.ps1</code>/<code>setup.bat</code>은 <b>순수 PowerShell</b>이라 파이썬이 필요 없습니다. macOS/Linux용 <code>setup.sh</code>만 <code>python3</code>를 사용합니다.</p></details>
+      <details><summary>구글 드라이브가 아직 없어도 되나요?</summary><p>네. 스크립트가 앱 설치 여부를 확인하고, 없으면 <code>winget</code> 설치를 제안합니다. 설치·로그인 후 폴더를 자동으로 찾아 이어서 진행합니다. 원치 않으면 백업 zip으로 대체합니다.</p></details>
+      <details><summary>정션(junction)은 관리자 권한이 필요한가요?</summary><p>아니요. 폴더 정션은 관리자 권한 없이 생성됩니다. 단일 파일(<code>settings.json</code>·<code>CLAUDE.md</code>)만 개발자 모드가 필요할 수 있고, 안 되면 자동으로 1회 복사로 대체합니다.</p></details>
+      <details><summary>내 인증 토큰이 클라우드에 올라가지 않나요?</summary><p>올라가지 않습니다. <code>.credentials.json</code>은 하드 차단이고, 텍스트 파일은 업로드 전에 토큰/키 패턴을 스캔해 발견 시 경고하고 중단합니다. 새 PC에선 재로그인만 하면 됩니다.</p></details>
+      <details><summary>다른 PC에서 스킬이 안 보여요.</summary><p>방식 B는 구글 드라이브 데스크톱 앱이 켜져 있어야 링크 대상이 존재합니다. 앱이 꺼져 있거나 미설치면 링크가 빈 값을 가리켜 스킬이 안 보일 수 있습니다.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 claude-config-cloud-sync · MIT License</div>
+    <div>
+      <a id="ghfoot" target="_blank" rel="noopener">GitHub</a> ·
+      <a href="/claude-config-cloud-sync.skill" download>스킬 다운로드</a> ·
+      <a href="#top">맨 위로</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // 자기 도메인으로 설치 URL 채우기 (배포 도메인에 자동 대응)
+  var origin = window.location.origin;
+  document.querySelectorAll('[data-origin]').forEach(function(el){
+    el.innerHTML = el.innerHTML.replace(/__ORIGIN__/g, origin);
+  });
+  // GitHub 링크
+  var GH = "https://github.com/aiebrain/claude-config-cloud-sync";
+  ["navgh","ghbtn","ghfoot"].forEach(function(id){ var e=document.getElementById(id); if(e) e.href=GH; });
+  // 복사 버튼
+  document.querySelectorAll('[data-cp]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var pre = btn.closest('.code').querySelector('pre');
+      navigator.clipboard.writeText(pre.innerText).then(function(){
+        var t=btn.textContent; btn.textContent='복사됨 ✓';
+        setTimeout(function(){btn.textContent=t;},1400);
+      });
+    });
+  });
+</script>
+</body>
+</html>

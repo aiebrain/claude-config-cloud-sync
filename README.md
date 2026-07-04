@@ -2,73 +2,81 @@
 
 **Claude Code 설정(스킬·커맨드·메모리·`CLAUDE.md`·`settings.json`)을 구글 드라이브로 백업하거나, 여러 PC에서 자동 동기화하는 스킬.**
 
-- 📖 **가이드 문서**: https://claude-config-cloud-sync.vercel.app
+- 📖 **가이드(초보자용)**: https://claude-config-cloud-sync.vercel.app
 - ⬇ **스킬 다운로드**: [`claude-config-cloud-sync.skill`](./claude-config-cloud-sync.skill)
-- 🖥 지원: Windows · macOS · Linux · Claude Code
+- 🖥 Windows · macOS · Linux · Claude Code
 
 인증 토큰(`.credentials.json`) 등 민감 파일은 **절대 올리지 않고**, 세션·캐시·로그처럼 계속 변하는 파일은 제외합니다.
 
 ---
 
-## 무엇을 하나요
+## 설치 — 클로드 코드에 GitHub 링크로 (가장 쉬움)
 
-| 방식 | 설명 | 클라우드 앱 | 자동 반영 |
-|------|------|:-----------:|:---------:|
-| **A · 백업 zip** | 포터블 항목만 압축 → 웹에 수동 업로드 | 불필요 | ✗ |
-| **B · 자동 동기화(링크)** | 실제 파일을 드라이브에 두고 `~/.claude`에서 정션으로 연결 | 필요 | ✓ 모든 PC |
+**방법 1 · 붙여넣고 물어보기** — 클로드 코드 대화창에 그대로 붙여넣기:
 
-클라우드 앱이 없으면 자동으로 방식 A로, 있으면 방식 B를 권합니다. 스크립트가 상황을 감지해 안내합니다.
+```
+https://github.com/aiebrain/claude-config-cloud-sync
+이 깃허브 스킬을 내 클로드 코드에 설치하고, 설정을 구글 드라이브에 백업해줘
+```
 
-## 설치 (Windows)
+**방법 2 · 플러그인 마켓플레이스** — 클로드 코드에서:
+
+```
+/plugin marketplace add aiebrain/claude-config-cloud-sync
+/plugin install claude-config-cloud-sync@aiebrain-skills
+```
+
+설치 후 `/` 를 입력했을 때 `claude-config-cloud-sync` 가 보이면 완료입니다.
+
+<details>
+<summary>고급 설치 (다운로드 / PowerShell / git clone)</summary>
 
 **PowerShell 원클릭:**
 
 ```powershell
 $dest = "$env:USERPROFILE\.claude\skills"
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
-$zip  = "$env:TEMP\claude-config-cloud-sync.zip"
+$zip  = "$env:TEMP\ccs.zip"
 Invoke-WebRequest "https://claude-config-cloud-sync.vercel.app/claude-config-cloud-sync.skill" -OutFile $zip
 Expand-Archive $zip -DestinationPath $dest -Force
 ```
 
-**또는 git clone:**
+**git clone:**
 
 ```bash
 git clone https://github.com/aiebrain/claude-config-cloud-sync
-cp -r claude-config-cloud-sync/skill "$HOME/.claude/skills/claude-config-cloud-sync"
+cp -r claude-config-cloud-sync/plugin/skills/claude-config-cloud-sync "$HOME/.claude/skills/claude-config-cloud-sync"
 ```
-
-Claude Code를 다시 시작하고 `/` 를 입력했을 때 `claude-config-cloud-sync` 가 보이면 설치 완료입니다.
+</details>
 
 ## 사용
 
+- **말로 시키기**: “설정 백업해줘”, “다른 PC에서도 스킬 쓰고 싶어”, “구글 드라이브로 동기화”, “새 컴퓨터에서 복원”
 - **슬래시 커맨드**: `/claude-config-cloud-sync`
-- **자연어**: “설정 백업해줘”, “다른 PC에서도 스킬 쓰고 싶어”, “구글 드라이브로 동기화”, “새 컴퓨터에서 복원”
-- **초보자**: 설치된 스킬 폴더의 `setup.bat` 을 더블클릭 (파이썬 불필요)
+- **컴퓨터에 익숙하면**: 설치된 스킬 폴더의 `setup.bat` 더블클릭 (파이썬 불필요)
 
 ## 진행 순서
 
-0. **대상 조사 + 민감정보 스캔** — 읽기 전용, 토큰/키 패턴 검사
-1. **구글 드라이브 탐지** — 없으면 `winget` 설치 안내 → 재탐지 → 안 되면 zip으로 폴백
-2. **실행** — zip 압축 또는 안전한 링크 스왑(검증된 링크만 원본과 교체)
-3. **다른 PC 재현** — `-Mode link` 실행 시 로컬에 없는 항목도 클라우드에서 자동 pull
+1. **대상 확인 + 민감정보 스캔** — 읽기 전용, 토큰/키 패턴 검사
+2. **구글 드라이브 탐지** — 없으면 `winget` 설치 안내 → 재탐지 → 안 되면 zip으로 폴백
+3. **실행** — zip 백업 또는 안전한 링크 연결(검증된 링크만 원본과 교체)
+4. **다른 PC 재현** — 다시 실행 시 로컬에 없는 항목도 클라우드에서 자동 pull
 
 ## 저장소 구조
 
 ```
-skill/                              # 스킬 소스 (~/.claude/skills/ 에 설치)
-  SKILL.md
-  setup.bat                         # Windows 더블클릭 런처
-  scripts/
-    setup.ps1                       # Windows 원클릭 셋업 (순수 PowerShell)
-    setup.sh                        # macOS/Linux 셋업
-    inventory_and_scan.py           # 대상 조사 + 시크릿 스캔
-    make_backup_zip.py              # 백업 zip
-    link_item.py                    # 안전 링크 연결
-    common.py
-  references/cloud-folders.md
-claude-config-cloud-sync.skill      # 패키지 (다운로드용)
-index.html                          # 가이드 사이트 (Vercel)
+.claude-plugin/marketplace.json          # 플러그인 마켓플레이스 catalog
+plugin/
+  .claude-plugin/plugin.json             # 플러그인 매니페스트
+  skills/claude-config-cloud-sync/       # 스킬 본체
+    SKILL.md
+    setup.bat                            # Windows 더블클릭 런처
+    scripts/setup.ps1                    # Windows 원클릭 셋업 (순수 PowerShell)
+    scripts/setup.sh                     # macOS/Linux 셋업
+    scripts/{inventory_and_scan,make_backup_zip,link_item,common}.py
+    references/cloud-folders.md
+claude-config-cloud-sync.skill           # 스킬 단독 패키지 (다운로드용)
+index.html                               # 가이드 사이트 (Vercel)
 ```
 
 ## 안전 규칙
